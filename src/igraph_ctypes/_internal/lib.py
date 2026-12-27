@@ -815,6 +815,10 @@ igraph_triangular_lattice = _lib.igraph_triangular_lattice
 igraph_triangular_lattice.restype = handle_igraph_error_t
 igraph_triangular_lattice.argtypes = [POINTER(igraph_t), POINTER(igraph_vector_int_t), igraph_bool_t, igraph_bool_t]
 
+igraph_hexagonal_lattice = _lib.igraph_hexagonal_lattice
+igraph_hexagonal_lattice.restype = handle_igraph_error_t
+igraph_hexagonal_lattice.argtypes = [POINTER(igraph_t), POINTER(igraph_vector_int_t), igraph_bool_t, igraph_bool_t]
+
 igraph_ring = _lib.igraph_ring
 igraph_ring.restype = handle_igraph_error_t
 igraph_ring.argtypes = [POINTER(igraph_t), igraph_int_t, igraph_bool_t, igraph_bool_t, igraph_bool_t]
@@ -1363,6 +1367,10 @@ igraph_has_mutual = _lib.igraph_has_mutual
 igraph_has_mutual.restype = handle_igraph_error_t
 igraph_has_mutual.argtypes = [POINTER(igraph_t), POINTER(igraph_bool_t), igraph_bool_t]
 
+igraph_is_reciprocal = _lib.igraph_is_reciprocal
+igraph_is_reciprocal.restype = handle_igraph_error_t
+igraph_is_reciprocal.argtypes = [POINTER(igraph_t), POINTER(igraph_bool_t)]
+
 igraph_maximum_cardinality_search = _lib.igraph_maximum_cardinality_search
 igraph_maximum_cardinality_search.restype = handle_igraph_error_t
 igraph_maximum_cardinality_search.argtypes = [POINTER(igraph_t), POINTER(igraph_vector_int_t), POINTER(igraph_vector_int_t)]
@@ -1502,6 +1510,10 @@ igraph_is_bigraphical.argtypes = [POINTER(igraph_vector_int_t), POINTER(igraph_v
 igraph_is_graphical = _lib.igraph_is_graphical
 igraph_is_graphical.restype = handle_igraph_error_t
 igraph_is_graphical.argtypes = [POINTER(igraph_vector_int_t), POINTER(igraph_vector_int_t), igraph_edge_type_sw_t, POINTER(igraph_bool_t)]
+
+igraph_is_potentially_connected = _lib.igraph_is_potentially_connected
+igraph_is_potentially_connected.restype = handle_igraph_error_t
+igraph_is_potentially_connected.argtypes = [POINTER(igraph_vector_int_t), POINTER(igraph_vector_int_t), igraph_edge_type_sw_t, igraph_connectedness_t, POINTER(igraph_bool_t)]
 
 igraph_bfs_simple = _lib.igraph_bfs_simple
 igraph_bfs_simple.restype = handle_igraph_error_t
