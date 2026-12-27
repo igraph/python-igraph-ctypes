@@ -206,11 +206,21 @@ class igraph_graph_list_t(Structure):
     _fields_ = vector_fields("igraph_t") + [("directed", igraph_bool_t)]
 
 
-class _igraph_vs_es_index_mode_t(Structure):
-    """ctypes representation of a pair of an index and a neighborhood mode,
-    typically used in the .data.adj field in an ``igraph_vs_t``"""
+class _igraph_vs_data_adj_t(Structure):
+    """ctypes representation of the .data.adj field in an ``igraph_vs_t``"""
 
-    _fields_ = [("vid", igraph_int_t), ("mode", c_int)]
+    _fields_ = [
+        ("vid", igraph_int_t),
+        ("mode", c_int),
+        ("loops", c_int),
+        ("multiple", igraph_bool_t),
+    ]
+
+
+class _igraph_es_data_incident_t(Structure):
+    """ctypes representation of the .data.incident field in an ``igraph_es_t``"""
+
+    _fields_ = [("vid", igraph_int_t), ("mode", c_int), ("loops", c_int)]
 
 
 class _igraph_vs_es_index_pair_t(Structure):
@@ -222,7 +232,7 @@ class _igraph_vs_es_index_pair_t(Structure):
 
 class _igraph_vs_es_index_pair_and_directedness_t(Structure):
     """ctypes representation of an index pair and a directedness indicator,
-    typically used in the .data.path field in an ``igraph_es_t``"""
+    typically used in the .data.between field in an ``igraph_es_t``"""
 
     _fields_ = [
         ("from", igraph_int_t),
@@ -232,10 +242,10 @@ class _igraph_vs_es_index_pair_and_directedness_t(Structure):
 
 
 class _igraph_es_data_path_t(Structure):
-    """ctypes representation of a pair of a vector and a neighborhood mode,
-    typically used in the .data.path field in an ``igraph_es_t``"""
+    """ctypes representation of a pair of a vector pointer and a directedness
+    indicator, typically used in the .data.path field in an ``igraph_es_t``"""
 
-    _fields_ = [("ptr", igraph_vector_t), ("mode", c_int)]
+    _fields_ = [("ptr", POINTER(igraph_vector_int_t)), ("mode", igraph_bool_t)]
 
 
 class _igraph_vs_t_data(CUnion):
@@ -244,7 +254,7 @@ class _igraph_vs_t_data(CUnion):
     _fields_ = [
         ("vid", igraph_int_t),
         ("vecptr", POINTER(igraph_vector_int_t)),
-        ("adj", _igraph_vs_es_index_mode_t),
+        ("adj", _igraph_vs_data_adj_t),
         ("range", _igraph_vs_es_index_pair_t),
     ]
 
@@ -262,7 +272,7 @@ class _igraph_es_t_data(CUnion):
         ("vid", igraph_int_t),
         ("eid", igraph_int_t),
         ("vecptr", POINTER(igraph_vector_int_t)),
-        ("incident", _igraph_vs_es_index_mode_t),
+        ("incident", _igraph_es_data_incident_t),
         ("range", _igraph_vs_es_index_pair_t),
         ("path", _igraph_es_data_path_t),
         ("between", _igraph_vs_es_index_pair_and_directedness_t),
