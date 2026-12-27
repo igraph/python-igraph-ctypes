@@ -3,6 +3,11 @@ from numpy.testing import assert_array_equal
 
 from igraph_ctypes.constructors import create_square_lattice
 from igraph_ctypes.conversion import get_edge_list
+from igraph_ctypes._internal.functions import (
+    betweenness_subset,
+    create,
+    edge_betweenness_subset,
+)
 
 
 def test_get_edge_list():
@@ -33,3 +38,13 @@ def test_get_edge_list():
             ]
         ),
     )
+
+
+def test_betweenness_subset():
+    g = create([0, 1, 1, 2, 2, 3, 3, 4], directed=True)
+
+    result = betweenness_subset(g, sources=[0], targets=[3], vids=[1, 3, 2])
+    assert_array_equal(result, [1, 0, 1])
+
+    result = edge_betweenness_subset(g, sources=[0], targets=[3], eids=[0, 3, 1])
+    assert_array_equal(result, [1, 0, 1])

@@ -1,5 +1,6 @@
 import pytest
 
+from ctypes import sizeof
 from numpy import array
 
 from igraph_ctypes.constructors import create_empty_graph
@@ -38,7 +39,12 @@ from igraph_ctypes._internal.functions import (
     layout_grid,
     ring,
 )
-from igraph_ctypes._internal.types import igraph_bool_t, igraph_int_t
+from igraph_ctypes._internal.types import (
+    igraph_bool_t,
+    igraph_es_t,
+    igraph_int_t,
+    igraph_vs_t,
+)
 from igraph_ctypes._internal.wrappers import (
     _Matrix,
     _MatrixInt,
@@ -344,6 +350,12 @@ def test_vertex_selector():
 
     with pytest.raises(ValueError):
         vertex_selector_to_igraph_vs_t(..., g)  # type: ignore
+
+
+def test_selector_structs_match_c_layout():
+    # The type and the largest member of the data union, both padded to 8 bytes
+    assert sizeof(igraph_vs_t) == 32
+    assert sizeof(igraph_es_t) == 32
 
 
 def test_edge_selector():

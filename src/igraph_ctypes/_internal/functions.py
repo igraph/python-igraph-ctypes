@@ -382,7 +382,7 @@ def create(edges: Iterable[int], n: int = 0, directed: bool = True) -> Graph:
     return graph
 
 
-def adjacency(adjmatrix: MatrixLike, mode: AdjacencyMode = "directed", loops: Loops = "once") -> Graph:
+def adjacency(adjmatrix: MatrixLike, mode: AdjacencyMode = "directed", loops: Loops = "twice") -> Graph:
     """Type-annotated wrapper for ``igraph_adjacency``."""
     # Prepare input arguments
     c_graph = _Graph()
@@ -404,7 +404,7 @@ def adjacency(adjmatrix: MatrixLike, mode: AdjacencyMode = "directed", loops: Lo
 # igraph_sparse_weighted_adjacency: no Python type known for type: SPARSEMAT
 
 
-def weighted_adjacency(adjmatrix: MatrixLike, mode: AdjacencyMode = "directed", loops: Loops = "once") -> tuple[Graph, RealArray]:
+def weighted_adjacency(adjmatrix: MatrixLike, mode: AdjacencyMode = "directed", loops: Loops = "twice") -> tuple[Graph, RealArray]:
     """Type-annotated wrapper for ``igraph_weighted_adjacency``."""
     # Prepare input arguments
     c_graph = _Graph()
@@ -525,6 +525,24 @@ def triangular_lattice(dimvector: Iterable[int], directed: bool = False, mutual:
 
     # Call wrapped function
     igraph_triangular_lattice(c_graph, c_dimvector, c_directed, c_mutual)
+
+    # Prepare output arguments
+    graph = _create_graph_from_boxed(c_graph)
+
+    # Construct return value
+    return graph
+
+
+def hexagonal_lattice(dims: Iterable[int], directed: bool = False, mutual: bool = False) -> Graph:
+    """Type-annotated wrapper for ``igraph_hexagonal_lattice``."""
+    # Prepare input arguments
+    c_graph = _Graph()
+    c_dims = iterable_to_igraph_vector_int_t_view(dims)
+    c_directed = any_to_igraph_bool_t(directed)
+    c_mutual = any_to_igraph_bool_t(mutual)
+
+    # Call wrapped function
+    igraph_hexagonal_lattice(c_graph, c_dims, c_directed, c_mutual)
 
     # Prepare output arguments
     graph = _create_graph_from_boxed(c_graph)
@@ -2262,20 +2280,20 @@ def betweenness_cutoff(graph: Graph, weights: Optional[Iterable[float]] = None, 
     return res
 
 
-def betweenness_subset(graph: Graph, weights: Optional[Iterable[float]] = None, vids: VertexSelector = "all", sources: VertexSelector = "all", targets: VertexSelector = "all", directed: bool = True, normalized: bool = False) -> RealArray:
+def betweenness_subset(graph: Graph, weights: Optional[Iterable[float]] = None, sources: VertexSelector = "all", targets: VertexSelector = "all", vids: VertexSelector = "all", directed: bool = True, normalized: bool = False) -> RealArray:
     """Type-annotated wrapper for ``igraph_betweenness_subset``."""
     # Prepare input arguments
     c_graph = graph
     c_weights = edge_weights_to_igraph_vector_t_view(weights, graph) if weights is not None else None
     c_res = _Vector.create(0)
-    c_vids = vertex_selector_to_igraph_vs_t(vids, graph)
     c_sources = vertex_selector_to_igraph_vs_t(sources, graph)
     c_targets = vertex_selector_to_igraph_vs_t(targets, graph)
+    c_vids = vertex_selector_to_igraph_vs_t(vids, graph)
     c_directed = any_to_igraph_bool_t(directed)
     c_normalized = any_to_igraph_bool_t(normalized)
 
     # Call wrapped function
-    igraph_betweenness_subset(c_graph, c_weights, c_res, c_vids.unwrap(), c_sources.unwrap(), c_targets.unwrap(), c_directed, c_normalized)
+    igraph_betweenness_subset(c_graph, c_weights, c_res, c_sources.unwrap(), c_targets.unwrap(), c_vids.unwrap(), c_directed, c_normalized)
 
     # Prepare output arguments
     res = igraph_vector_t_to_numpy_array(c_res)
@@ -3040,6 +3058,22 @@ def has_mutual(graph: Graph, loops: bool = True) -> bool:
     return res
 
 
+def is_reciprocal(graph: Graph) -> bool:
+    """Type-annotated wrapper for ``igraph_is_reciprocal``."""
+    # Prepare input arguments
+    c_graph = graph
+    c_res = igraph_bool_t()
+
+    # Call wrapped function
+    igraph_is_reciprocal(c_graph, c_res)
+
+    # Prepare output arguments
+    res = c_res.value
+
+    # Construct return value
+    return res
+
+
 def maximum_cardinality_search(graph: Graph) -> tuple[IntArray, IntArray]:
     """Type-annotated wrapper for ``igraph_maximum_cardinality_search``."""
     # Prepare input arguments
@@ -3688,6 +3722,25 @@ def is_graphical(out_deg: Iterable[int], in_deg: Optional[Iterable[int]] = None,
 
     # Call wrapped function
     igraph_is_graphical(c_out_deg, c_in_deg, c_allowed_edge_types, c_res)
+
+    # Prepare output arguments
+    res = c_res.value
+
+    # Construct return value
+    return res
+
+
+def is_potentially_connected(out_deg: Iterable[int], in_deg: Optional[Iterable[int]] = None, allowed_edge_types: AllowedEdgeTypes = "simple", mode: Connectedness = "weak") -> bool:
+    """Type-annotated wrapper for ``igraph_is_potentially_connected``."""
+    # Prepare input arguments
+    c_out_deg = iterable_to_igraph_vector_int_t_view(out_deg)
+    c_in_deg = iterable_to_igraph_vector_int_t_view(in_deg) if in_deg is not None else None
+    c_allowed_edge_types = c_int(_enums.AllowedEdgeTypes.from_(allowed_edge_types))
+    c_mode = c_int(_enums.Connectedness.from_(mode))
+    c_res = igraph_bool_t()
+
+    # Call wrapped function
+    igraph_is_potentially_connected(c_out_deg, c_in_deg, c_allowed_edge_types, c_mode, c_res)
 
     # Prepare output arguments
     res = c_res.value
@@ -4656,7 +4709,7 @@ def layout_sphere(graph: Graph) -> RealArray:
 # igraph_layout_fruchterman_reingold_3d: No such type: 'DEPRECATED'
 
 
-def layout_graphopt(graph: Graph, res: MatrixLike, niter: int = 500, node_charge: float = 0.001, node_mass: float = 30, spring_length: float = 0, spring_constant: float = 1, max_sa_movement: float = 5, use_seed: bool = False) -> None:
+def layout_graphopt(graph: Graph, res: MatrixLike, niter: int = 500, node_charge: float = 0.001, node_mass: float = 30, spring_length: float = 0, spring_constant: float = 1, max_sa_movement: float = 5, use_seed: bool = False) -> RealArray:
     """Type-annotated wrapper for ``igraph_layout_graphopt``."""
     # Prepare input arguments
     c_graph = graph
@@ -4674,6 +4727,9 @@ def layout_graphopt(graph: Graph, res: MatrixLike, niter: int = 500, node_charge
 
     # Prepare output arguments
     res = igraph_matrix_t_to_numpy_array(c_res)
+
+    # Construct return value
+    return res
 
 # igraph_layout_drl: no Python type known for type: DRL_OPTIONS
 
@@ -4758,7 +4814,7 @@ def layout_bipartite(graph: Graph, types: Iterable[Any], hgap: float = 1, vgap: 
     return res
 
 
-def layout_umap(graph: Graph, res: MatrixLike, use_seed: bool = False, distances: Optional[Iterable[float]] = None, min_dist: float = 0.0, epochs: int = 200, distances_are_weights: bool = False) -> None:
+def layout_umap(graph: Graph, res: MatrixLike, use_seed: bool = False, distances: Optional[Iterable[float]] = None, min_dist: float = 0.0, epochs: int = 200, distances_are_weights: bool = False) -> RealArray:
     """Type-annotated wrapper for ``igraph_layout_umap``."""
     # Prepare input arguments
     c_graph = graph
@@ -4775,8 +4831,11 @@ def layout_umap(graph: Graph, res: MatrixLike, use_seed: bool = False, distances
     # Prepare output arguments
     res = igraph_matrix_t_to_numpy_array(c_res)
 
+    # Construct return value
+    return res
 
-def layout_umap_3d(graph: Graph, res: MatrixLike, use_seed: bool = False, distances: Optional[Iterable[float]] = None, min_dist: float = 0.0, epochs: int = 200, distances_are_weights: bool = False) -> None:
+
+def layout_umap_3d(graph: Graph, res: MatrixLike, use_seed: bool = False, distances: Optional[Iterable[float]] = None, min_dist: float = 0.0, epochs: int = 200, distances_are_weights: bool = False) -> RealArray:
     """Type-annotated wrapper for ``igraph_layout_umap_3d``."""
     # Prepare input arguments
     c_graph = graph
@@ -4793,8 +4852,11 @@ def layout_umap_3d(graph: Graph, res: MatrixLike, use_seed: bool = False, distan
     # Prepare output arguments
     res = igraph_matrix_t_to_numpy_array(c_res)
 
+    # Construct return value
+    return res
 
-def layout_umap_compute_weights(graph: Graph, distances: Iterable[float], weights: Iterable[float]) -> None:
+
+def layout_umap_compute_weights(graph: Graph, distances: Iterable[float], weights: Iterable[float]) -> RealArray:
     """Type-annotated wrapper for ``igraph_layout_umap_compute_weights``."""
     # Prepare input arguments
     c_graph = graph
@@ -4807,8 +4869,11 @@ def layout_umap_compute_weights(graph: Graph, distances: Iterable[float], weight
     # Prepare output arguments
     weights = igraph_vector_t_to_numpy_array(c_weights)
 
+    # Construct return value
+    return weights
 
-def layout_align(graph: Graph, layout: MatrixLike) -> None:
+
+def layout_align(graph: Graph, layout: MatrixLike) -> RealArray:
     """Type-annotated wrapper for ``igraph_layout_align``."""
     # Prepare input arguments
     c_graph = graph
@@ -4819,6 +4884,9 @@ def layout_align(graph: Graph, layout: MatrixLike) -> None:
 
     # Prepare output arguments
     layout = igraph_matrix_t_to_numpy_array(c_layout)
+
+    # Construct return value
+    return layout
 
 
 def cocitation(graph: Graph, vids: VertexSelector = "all") -> RealArray:
@@ -5185,7 +5253,7 @@ def community_to_membership(merges: MatrixIntLike, nodes: int, steps: int) -> tu
     return membership, csize
 
 
-def le_community_to_membership(merges: MatrixIntLike, steps: int, membership: Iterable[int]) -> IntArray:
+def le_community_to_membership(merges: MatrixIntLike, steps: int, membership: Iterable[int]) -> tuple[IntArray, IntArray]:
     """Type-annotated wrapper for ``igraph_le_community_to_membership``."""
     # Prepare input arguments
     c_merges = sequence_to_igraph_matrix_int_t_view(merges)
@@ -5201,7 +5269,7 @@ def le_community_to_membership(merges: MatrixIntLike, steps: int, membership: It
     csize = igraph_vector_int_t_to_numpy_array(c_csize)
 
     # Construct return value
-    return csize
+    return membership, csize
 
 
 def modularity(graph: Graph, membership: Iterable[int], weights: Optional[Iterable[float]] = None, resolution: float = 1.0, directed: bool = True) -> float:
@@ -5243,7 +5311,7 @@ def modularity_matrix(graph: Graph, weights: Optional[Iterable[float]] = None, r
     return modmat
 
 
-def reindex_membership(membership: Iterable[int]) -> tuple[IntArray, int]:
+def reindex_membership(membership: Iterable[int]) -> tuple[IntArray, IntArray, int]:
     """Type-annotated wrapper for ``igraph_reindex_membership``."""
     # Prepare input arguments
     c_membership = iterable_to_igraph_vector_int_t(membership)
@@ -5259,7 +5327,7 @@ def reindex_membership(membership: Iterable[int]) -> tuple[IntArray, int]:
     nb_clusters = c_nb_clusters.value
 
     # Construct return value
-    return new_to_old, nb_clusters
+    return membership, new_to_old, nb_clusters
 
 # igraph_community_leading_eigenvector: no Python type known for type: ARPACK_OPTIONS
 
@@ -5344,7 +5412,7 @@ def community_optimal_modularity(graph: Graph, weights: Optional[Iterable[float]
     return modularity, membership
 
 
-def community_leiden(graph: Graph, resolution: float, weights: Optional[Iterable[float]] = None, vertex_out_weights: Optional[Iterable[float]] = None, vertex_in_weights: Optional[Iterable[float]] = None, beta: float = 0.01, start: bool = False, n_iterations: int = 2, membership: Optional[Iterable[int]] = None) -> tuple[int, float]:
+def community_leiden(graph: Graph, resolution: float, weights: Optional[Iterable[float]] = None, vertex_out_weights: Optional[Iterable[float]] = None, vertex_in_weights: Optional[Iterable[float]] = None, beta: float = 0.01, start: bool = False, n_iterations: int = 2, membership: Optional[Iterable[int]] = None) -> tuple[IntArray, int, float]:
     """Type-annotated wrapper for ``igraph_community_leiden``."""
     # Prepare input arguments
     c_graph = graph
@@ -5355,7 +5423,10 @@ def community_leiden(graph: Graph, resolution: float, weights: Optional[Iterable
     c_beta = beta
     c_start = any_to_igraph_bool_t(start)
     c_n_iterations = n_iterations
-    c_membership = iterable_to_igraph_vector_int_t(membership) if membership is not None else None
+    if membership is not None:
+        c_membership = iterable_to_igraph_vector_int_t(membership)
+    else:
+        c_membership = _VectorInt.create(0)
     c_nb_clusters = igraph_int_t()
     c_quality = igraph_real_t()
 
@@ -5368,10 +5439,10 @@ def community_leiden(graph: Graph, resolution: float, weights: Optional[Iterable
     quality = c_quality.value
 
     # Construct return value
-    return nb_clusters, quality
+    return membership, nb_clusters, quality
 
 
-def community_leiden_simple(graph: Graph, objective: LeidenObjective, resolution: float, weights: Optional[Iterable[float]] = None, beta: float = 0.01, start: bool = False, n_iterations: int = 2, membership: Optional[Iterable[int]] = None) -> tuple[int, float]:
+def community_leiden_simple(graph: Graph, objective: LeidenObjective, resolution: float, weights: Optional[Iterable[float]] = None, beta: float = 0.01, start: bool = False, n_iterations: int = 2, membership: Optional[Iterable[int]] = None) -> tuple[IntArray, int, float]:
     """Type-annotated wrapper for ``igraph_community_leiden_simple``."""
     # Prepare input arguments
     c_graph = graph
@@ -5381,7 +5452,10 @@ def community_leiden_simple(graph: Graph, objective: LeidenObjective, resolution
     c_beta = beta
     c_start = any_to_igraph_bool_t(start)
     c_n_iterations = n_iterations
-    c_membership = iterable_to_igraph_vector_int_t(membership) if membership is not None else None
+    if membership is not None:
+        c_membership = iterable_to_igraph_vector_int_t(membership)
+    else:
+        c_membership = _VectorInt.create(0)
     c_nb_clusters = igraph_int_t()
     c_quality = igraph_real_t()
 
@@ -5394,7 +5468,7 @@ def community_leiden_simple(graph: Graph, objective: LeidenObjective, resolution
     quality = c_quality.value
 
     # Construct return value
-    return nb_clusters, quality
+    return membership, nb_clusters, quality
 
 
 def split_join_distance(comm1: Iterable[int], comm2: Iterable[int]) -> tuple[int, int]:
@@ -5502,7 +5576,7 @@ def graphlets_candidate_basis(graph: Graph, weights: Optional[Iterable[float]] =
     return cliques, thresholds
 
 
-def graphlets_project(graph: Graph, cliques: Iterable[Iterable[VertexLike]], Muc: Iterable[float], weights: Optional[Iterable[float]] = None, startMu: bool = False, niter: int = 1000) -> None:
+def graphlets_project(graph: Graph, cliques: Iterable[Iterable[VertexLike]], Muc: Iterable[float], weights: Optional[Iterable[float]] = None, startMu: bool = False, niter: int = 1000) -> RealArray:
     """Type-annotated wrapper for ``igraph_graphlets_project``."""
     # Prepare input arguments
     c_graph = graph
@@ -5517,6 +5591,9 @@ def graphlets_project(graph: Graph, cliques: Iterable[Iterable[VertexLike]], Muc
 
     # Prepare output arguments
     Muc = igraph_vector_t_to_numpy_array(c_Muc)
+
+    # Construct return value
+    return Muc
 
 # igraph_hrg_fit: no Python type known for type: HRG
 
@@ -5539,7 +5616,7 @@ def graphlets_project(graph: Graph, cliques: Iterable[Iterable[VertexLike]], Muc
 # igraph_from_hrg_dendrogram: no Python type known for type: HRG
 
 
-def get_adjacency(graph: Graph, type: GetAdjacency = "both", weights: Optional[Iterable[float]] = None, loops: Loops = "once") -> RealArray:
+def get_adjacency(graph: Graph, type: GetAdjacency = "both", weights: Optional[Iterable[float]] = None, loops: Loops = "twice") -> RealArray:
     """Type-annotated wrapper for ``igraph_get_adjacency``."""
     # Prepare input arguments
     c_graph = graph
@@ -8046,7 +8123,7 @@ def strerror(igraph_errno: int) -> str:
     return py__result
 
 
-def expand_path_to_pairs(path: Iterable[VertexLike]) -> None:
+def expand_path_to_pairs(path: Iterable[VertexLike]) -> IntArray:
     """Type-annotated wrapper for ``igraph_expand_path_to_pairs``."""
     # Prepare input arguments
     c_path = iterable_vertex_indices_to_igraph_vector_int_t(path)
@@ -8056,6 +8133,9 @@ def expand_path_to_pairs(path: Iterable[VertexLike]) -> None:
 
     # Prepare output arguments
     path = igraph_vector_int_t_to_numpy_array(c_path)
+
+    # Construct return value
+    return path
 
 
 def invalidate_cache(graph: Graph) -> None:
