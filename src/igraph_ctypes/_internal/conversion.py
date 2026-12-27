@@ -20,7 +20,7 @@ from typing import (
 )
 
 from .attributes.utils import python_type_to_igraph_attribute_type
-from .enums import AttributeCombinationType, MatrixStorage
+from .enums import AttributeCombinationType, EdgeOrder, MatrixStorage
 from .lib import (
     fdopen,
     fflush,
@@ -270,7 +270,7 @@ def edge_selector_to_igraph_es_t(selector: EdgeSelector, graph: Graph) -> _EdgeS
     if selector is None:
         return _EdgeSelector.create_with(igraph_es_none)
     elif selector == "all":
-        return _EdgeSelector.create_with(igraph_es_all)
+        return _EdgeSelector.create_with(igraph_es_all, EdgeOrder.ID)
     elif isinstance(selector, str):
         # TODO(ntamas): implement name lookup?
         raise TypeError("edge selector cannot be a string")

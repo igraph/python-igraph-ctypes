@@ -532,7 +532,7 @@ igraph_es_1.argtypes = [POINTER(igraph_es_t), igraph_int_t]
 
 igraph_es_all = _lib.igraph_es_all
 igraph_es_all.restype = handle_igraph_error_t
-igraph_es_all.argtypes = [POINTER(igraph_es_t)]
+igraph_es_all.argtypes = [POINTER(igraph_es_t), c_int]
 
 igraph_es_as_vector = _lib.igraph_es_as_vector
 igraph_es_as_vector.restype = handle_igraph_error_t
