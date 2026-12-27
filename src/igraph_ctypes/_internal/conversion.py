@@ -6,7 +6,7 @@ import numpy as np
 
 from contextlib import contextmanager
 from ctypes import addressof, cast, get_errno, memmove, POINTER
-from os import strerror
+from os import close, dup, strerror
 from typing import (
     Any,
     Callable,
@@ -22,6 +22,7 @@ from typing import (
 from .attributes.utils import python_type_to_igraph_attribute_type
 from .enums import AttributeCombinationType, MatrixStorage
 from .lib import (
+    fclose,
     fdopen,
     fflush,
     igraph_attribute_combination_add,
@@ -188,6 +189,36 @@ __all__ = (
 
 
 @contextmanager
+def _duplicate_as_file_ptr(handle: int, mode: str) -> Iterator[FilePtr]:
+    """Opens a ``FILE*`` pointer on a duplicate of the given file handle and
+    closes it when the context manager exits. The original handle is left open.
+    """
+    # fclose() also closes the underlying descriptor, which belongs to the
+    # caller, so the C layer has to work on a duplicate
+    fd = dup(handle)
+    file_ptr = fdopen(fd, mode.encode("ascii"))
+    if not file_ptr:
+        errno = get_errno()
+        close(fd)
+        raise OSError(errno, strerror(errno))
+    # fflush() is needed even when reading: it moves the file position, shared
+    # with the caller, back to where igraph stopped. fclose() may not do so.
+    try:
+        yield file_ptr
+    except BaseException:
+        fflush(file_ptr)
+        fclose(file_ptr)
+        raise
+    # Always call both functions, and keep the error code of the first failure.
+    # When reading, fflush() may fail for pipes, which is harmless.
+    errno = get_errno() if fflush(file_ptr) and mode != "r" else 0
+    if fclose(file_ptr) and not errno:
+        errno = get_errno()
+    if errno:
+        raise OSError(errno, strerror(errno))
+
+
+@contextmanager
 def any_to_file_ptr(obj: Any, mode: str) -> Iterator[Optional[FilePtr]]:
     """Converts an arbitrary Python object to an open file pointer in the C
     layer, using the following rules:
@@ -195,8 +226,8 @@ def any_to_file_ptr(obj: Any, mode: str) -> Iterator[Optional[FilePtr]]:
     - ``None`` is returned as is.
 
     - Integers are treated as file handles and a low-level ``fdopen()`` call
-      from the C standard library will be used to convert them into a ``FILE*``
-      pointer.
+      from the C standard library will be used to convert a duplicate of them
+      into a ``FILE*`` pointer. The original handle is left open.
 
     - File-like objects with a ``fileno()`` method will be converted into a
       file handle and then they will be treated the same way as integers above.
@@ -212,14 +243,13 @@ def any_to_file_ptr(obj: Any, mode: str) -> Iterator[Optional[FilePtr]]:
 
     handle: int
     fp: IO[Any] | None = None
-    file_ptr: Optional[FilePtr] = None
 
     if isinstance(obj, int):
         handle = obj
     elif hasattr(obj, "fileno") and callable(obj.fileno):
         # Flush pending writes first to ensure that they do not get mixed up
         # with the ones performed by igraph's C core
-        if hasattr(obj, "flush") and callable(obj.flush):
+        if mode != "r" and hasattr(obj, "flush") and callable(obj.flush):
             obj.flush()
         handle = obj.fileno()
     else:
@@ -235,17 +265,11 @@ def any_to_file_ptr(obj: Any, mode: str) -> Iterator[Optional[FilePtr]]:
             raise
 
     try:
-        file_ptr = fdopen(
-            handle, mode.encode("ascii") if isinstance(mode, str) else mode
-        )
-        if not file_ptr:
-            errno = get_errno()
-            raise OSError(errno, strerror(errno))
-        yield file_ptr
-        fflush(file_ptr)
+        with _duplicate_as_file_ptr(handle, mode) as file_ptr:
+            yield file_ptr
     finally:
         if fp is not None:
-            fp.close()  # takes care of fclose() on file_ptr
+            fp.close()
 
 
 def any_to_igraph_bool_t(obj: Any) -> igraph_bool_t:
