@@ -92,7 +92,7 @@ def _combine_max(
     mapping: list[IntArray],
     comb_func: c_void_p,
 ) -> Iterable[Any]:
-    return (values[item].min() for item in mapping)
+    return (values[item].max() for item in mapping)
 
 
 def _combine_random(
