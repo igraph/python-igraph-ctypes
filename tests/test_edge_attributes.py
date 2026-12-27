@@ -100,6 +100,7 @@ def test_edge_attribute_combination():
     g.eattrs.set("weight", [1, 2, 3, 4, 5, 6])
     g.eattrs.set("name", [f"E{i}" for i in range(1, g.ecount() + 1)])
     g.eattrs.set("capacity", [1, 2, 3, 4, 5, 6])
+    g.eattrs.set("length", [2, 1, 3, 6, 4, 5])
     g.eattrs.set("to_remove", [6, 5, 4, 3, 2, 1])
     g.eattrs.set("should_keep", [True, True, False, True, False, False])
 
@@ -107,6 +108,7 @@ def test_edge_attribute_combination():
         "weight": "sum",
         "name": "concat",
         "capacity": "min",
+        "length": "max",
         "to_remove": "ignore",
         None: "first",
     }
@@ -117,5 +119,6 @@ def test_edge_attribute_combination():
     assert list(g.eattrs["weight"]) == [1 + 4 + 5, 2, 3 + 6]
     assert list(g.eattrs["name"]) == ["E1E4E5", "E2", "E3E6"]
     assert list(g.eattrs["capacity"]) == [1, 2, 3]
+    assert list(g.eattrs["length"]) == [6, 1, 5]
 
     # TODO(ntamas): test custom function!
